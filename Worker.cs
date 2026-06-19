@@ -1,6 +1,6 @@
 namespace Onyx.Service.ScheduleWorker
 {
-    public class Worker(ILogger<Worker> logger) : BackgroundService
+    public class Worker(ILogger<Worker> logger, ScheduleManager manager) : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
@@ -10,7 +10,9 @@ namespace Onyx.Service.ScheduleWorker
                 {
                     logger.LogInformation("Worker running at: {time}", DateTimeOffset.Now);
                 }
-                await Task.Delay(1000, stoppingToken);
+                await manager.AddWeeklySchedules();
+
+                await Task.Delay(TimeSpan.FromDays(7), stoppingToken);
             }
         }
     }

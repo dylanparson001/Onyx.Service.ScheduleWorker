@@ -1,7 +1,7 @@
 ﻿using Microsoft.Data.SqlClient;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Onyx.Service.ScheduleWorker.DataAccess.Enums;
+using Onyx.Service.ScheduleWorker.DataAccess.Interfaces;
+using Onyx.Service.ScheduleWorker.DataAccess.Models;
 
 namespace Onyx.Service.ScheduleWorker.DataAccess.Repos
 {
@@ -9,21 +9,14 @@ namespace Onyx.Service.ScheduleWorker.DataAccess.Repos
     {
         private string _connectionString = "";
 
-        public UserRepo()
+        public UserRepo(IConfiguration configuration)
         {
+            _connectionString = configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
         }
 
-        private string GetDefaultConnection()
-        {
-            var configuration = new ConfigurationBuilder()
-                    .SetBasePath(Directory.GetCurrentDirectory())
-                    .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-                    .Build();
 
-            return configuration["DefaultConnection"]!;
-
-        }
 
         public async Task<List<EmployeeDb>> GetEmployees()
         {
@@ -31,7 +24,7 @@ namespace Onyx.Service.ScheduleWorker.DataAccess.Repos
 
             try
             {
-                using var sqlConnection = new SqlConnection(GetDefaultConnection());
+                using var sqlConnection = new SqlConnection(_connectionString);
 
 
                 await sqlConnection.OpenAsync();

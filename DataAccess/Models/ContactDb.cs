@@ -1,4 +1,4 @@
-﻿namespace Onyx.Service.ScheduleWorker.DataAccess
+﻿namespace Onyx.Service.ScheduleWorker.DataAccess.Models
 {
     public abstract class ContactDb
     {

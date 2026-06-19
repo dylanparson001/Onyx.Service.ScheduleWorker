@@ -1,4 +1,4 @@
-﻿namespace Onyx.Service.ScheduleWorker.DataAccess
+﻿namespace Onyx.Service.ScheduleWorker.DataAccess.Enums
 {
     public enum AccessLevel
     {

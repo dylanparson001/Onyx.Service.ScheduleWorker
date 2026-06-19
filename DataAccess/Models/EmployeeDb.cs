@@ -1,4 +1,6 @@
-﻿namespace Onyx.Service.ScheduleWorker.DataAccess
+﻿using Onyx.Service.ScheduleWorker.DataAccess.Enums;
+
+namespace Onyx.Service.ScheduleWorker.DataAccess.Models
 {
     public class EmployeeDb : ContactDb
     {

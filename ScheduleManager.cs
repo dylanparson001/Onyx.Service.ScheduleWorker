@@ -1,18 +1,25 @@
 ﻿using Microsoft.Data.SqlClient;
-using Onyx.Service.ScheduleWorker.DataAccess;
+using Onyx.Service.ScheduleWorker.DataAccess.Interfaces;
+using Onyx.Service.ScheduleWorker.DataAccess.Models;
 using System;
 using System.Collections.Generic;
 using System.Data.SqlTypes;
 using System.Text;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace Onyx.Service.ScheduleWorker
 {
     public class ScheduleManager
     {
         private readonly IUserRepo _userRepo;
-        public ScheduleManager(IUserRepo userRepo)
+        private readonly IScheduleRepo _scheduleRepo;
+        private readonly ILogger<ScheduleManager> _logger;
+
+        public ScheduleManager(IUserRepo userRepo, IScheduleRepo scheduleRepo, ILogger<ScheduleManager> logger)
         {
             _userRepo = userRepo;
+            _scheduleRepo = scheduleRepo;
+            _logger = logger;
         }
 
 
@@ -26,12 +33,23 @@ namespace Onyx.Service.ScheduleWorker
                 if (today != DayOfWeek.Sunday)
                     return;
 
+                List<DateTime> daysOfThisWeek =
+                [
+                    DateTime.Today.AddDays(1),
+                    DateTime.Today.AddDays(2),
+                    DateTime.Today.AddDays(3),
+                    DateTime.Today.AddDays(4),
+                    DateTime.Today.AddDays(5),
+                    DateTime.Today.AddDays(6),
+                    DateTime.Today.AddDays(7),
+                ];
+
                 List<EmployeeDb> employees = await GetEmployees();
 
 
                 foreach (var employee in employees)
                 {
-                    List<DateTime> datesToBeScheduled = [];
+                    string datesToBeScheduled = "";
 
                     var employeesDaysAvailable = employee.DaysAvailable;
 
@@ -49,26 +67,31 @@ namespace Onyx.Service.ScheduleWorker
                     {
                         DateTime dateToAdd = day switch
                         {
-                            "M" => DateTime.Today.AddDays(1),
-                            "T" => DateTime.Today.AddDays(2),
-                            "W" => DateTime.Today.AddDays(3),
-                            "TH" => DateTime.Today.AddDays(4),
-                            "F" => DateTime.Today.AddDays(5),
-                            "S" => DateTime.Today.AddDays(6),
+                            "M" => daysOfThisWeek.FirstOrDefault(x => x.DayOfWeek == DayOfWeek.Monday),
+                            "T" => daysOfThisWeek.FirstOrDefault(x => x.DayOfWeek == DayOfWeek.Tuesday),
+                            "W" => daysOfThisWeek.FirstOrDefault(x => x.DayOfWeek == DayOfWeek.Wednesday),
+                            "TH" => daysOfThisWeek.FirstOrDefault(x => x.DayOfWeek == DayOfWeek.Thursday),
+                            "F" => daysOfThisWeek.FirstOrDefault(x => x.DayOfWeek == DayOfWeek.Friday),
+                            "S" => daysOfThisWeek.FirstOrDefault(x => x.DayOfWeek == DayOfWeek.Saturday),
+                            "SU" => daysOfThisWeek.FirstOrDefault(x => x.DayOfWeek == DayOfWeek.Sunday),
                             _ => DateTime.MinValue
                         };
 
-                        datesToBeScheduled.Add(dateToAdd);
+                        if (dateToAdd == DateTime.MinValue)
+                        {
+                            continue;
+                        }
+                        datesToBeScheduled += $"{dateToAdd:d},";
                     }
 
-                    // TODO: Insert scheduled days into SQL
+                    await _scheduleRepo.AddWeeklySchedule(employee.Id, datesToBeScheduled[..^1]);
                 }
 
 
             }
             catch (Exception ex)
             {
-
+                _logger.LogError($"ScheduleManager.AddWeeklySchedules Error: {ex.Message}");
             }
         }
 
@@ -84,6 +107,7 @@ namespace Onyx.Service.ScheduleWorker
             }
             catch (Exception ex)
             {
+                _logger.LogError($"ScheduleManager.GetEmployees Error: {ex.Message}");
 
             }
             return employees;
